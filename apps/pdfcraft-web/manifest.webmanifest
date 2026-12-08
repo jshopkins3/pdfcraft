@@ -7,6 +7,9 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#f1f1f3",
-  "theme_color": "#102a43",
-  "icons": [{"src": "pdfcraft-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}]
+  "theme_color": "#1e6b75",
+  "icons": [
+    {"src": "command-pdf-page-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "command-pdf-page-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
 }
