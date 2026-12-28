@@ -45,3 +45,4 @@ if not (destination / "index.html").is_file() or not list(destination.glob("*.wa
 (destination / "build.json").write_text(json.dumps({"source": source}) + "\n")
 print("Prepared verified Command PDF static package")
 PY
+install -m 0644 "$(dirname "$0")/outlook.html" site/outlook.html

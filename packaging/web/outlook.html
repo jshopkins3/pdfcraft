@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Command PDF</title>
+<style>body{margin:0}iframe{display:block;width:100%;height:100vh;border:0}</style>
+<iframe title="Command PDF"></iframe>
+<script>
+'use strict';
+const command = 'https://command.mychomeloans.com';
+const editor = document.querySelector('iframe');
+let ready = false;
+let opened = false;
+window.addEventListener('message', event => {
+  const data = event.data;
+  if (event.source === editor.contentWindow && event.origin === location.origin) {
+    if (data?.type === 'pdfcraft:ready' && !opened) {
+      ready = true;
+      parent.postMessage('pdf-ready', command);
+    }
+    if (data?.type === 'pdfcraft:save' && opened && data.bytes instanceof ArrayBuffer) {
+      const link = document.createElement('a');
+      link.download = data.name || 'Edited.pdf';
+      link.href = URL.createObjectURL(new Blob([data.bytes], {type:'application/pdf'}));
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    }
+    return;
+  }
+  if (!ready || opened || event.source !== parent || event.origin !== command ||
+      data?.type !== 'pdf-open' || !(data.bytes instanceof ArrayBuffer)) return;
+  opened = true;
+  editor.contentWindow.postMessage({type:'pdfcraft:open', name:data.name, bytes:data.bytes},
+    location.origin, [data.bytes]);
+  parent.postMessage('pdf-received', command);
+});
+editor.src = '/?host=parent';
+</script>
+</html>
