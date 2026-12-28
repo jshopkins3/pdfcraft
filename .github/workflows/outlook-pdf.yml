@@ -1,0 +1,16 @@
+name: Outlook PDF handoff
+on:
+  pull_request:
+    paths:
+      - 'packaging/web/outlook*'
+      - 'packaging/web/prepare-static.sh'
+      - '.github/workflows/outlook-pdf.yml'
+permissions:
+  contents: read
+jobs:
+  receiver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bash -n packaging/web/prepare-static.sh
+      - run: node --test packaging/web/outlook.test.mjs
