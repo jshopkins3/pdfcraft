@@ -5,6 +5,7 @@ pub(crate) enum Action {
     Close(DocId),
     Reopen,
     Reveal(DocId),
+    OpenInNewWindow(DocId),
 }
 
 impl crate::PdfCraftApp {
@@ -43,8 +44,34 @@ impl crate::PdfCraftApp {
                 #[cfg(target_arch = "wasm32")]
                 let _ = id;
             }
+            Action::OpenInNewWindow(id) => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some((path, dirty)) = self.session.get(id).and_then(|d| d.path.clone().map(|p| (p, d.dirty))) {
+                    match open_in_new_window(std::path::Path::new(&path)) {
+                        Ok(()) => {
+                            if !dirty && let Some(i) = self.views.iter().position(|v| v.id == id) {
+                                self.request_close_tab(i);
+                            }
+                        }
+                        Err(e) => self.notify_error(e),
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                let _ = id;
+            }
         }
     }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn open_in_new_window(path: &std::path::Path) -> Result<(), String> {
+    let path = std::path::absolute(path).map_err(|e| e.to_string())?;
+    if !path.try_exists().map_err(|e| e.to_string())? {
+        return Err("The file no longer exists".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    std::process::Command::new(exe).arg("--new-window").arg(&path).spawn().map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[cfg(not(target_arch = "wasm32"))]

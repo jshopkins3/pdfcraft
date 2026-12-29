@@ -2015,9 +2015,8 @@ impl DocView {
     }
 
     fn render_scale(&self, ppp: f32) -> f32 {
-        // Exactly the device scale: a raster at any other scale is resampled on screen, which
-        // blurs every line and glyph (#260).
-        self.zoom * PT * ppp
+        // Supersample 1x displays at 1.5x so small text and thin scanned lines stay crisp on standard office monitors.
+        self.zoom * PT * ppp.max(1.5)
     }
 
     /// Set whether the print preview rasters become luminance before upload. Toggling it drops
