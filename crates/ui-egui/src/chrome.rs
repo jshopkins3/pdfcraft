@@ -162,6 +162,10 @@ pub fn tab_strip(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                                         action = Some(crate::tab_context::Action::Reopen);
                                         ui.close();
                                     }
+                                    if ui.add_enabled(reveal, egui::Button::new("Open in New Window")).clicked() {
+                                        action = Some(crate::tab_context::Action::OpenInNewWindow(id));
+                                        ui.close();
+                                    }
                                     let label = if cfg!(target_os = "macos") { tl!("Reveal in Finder") } else { tl!("Reveal in File Explorer") };
                                     if ui.add_enabled(reveal, egui::Button::new(label)).clicked() {
                                         action = Some(crate::tab_context::Action::Reveal(id));
@@ -177,18 +181,27 @@ pub fn tab_strip(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                                     close = Some(i);
                                 }
                             }
-                            // Dragging a tab moves it (#1537): a line marks the gap it will land
-                            // in, and releasing the button drops it there.
+                            // Dragging a tab moves it (#1537); dragging vertically out of the strip
+                            // opens the saved file in a new window for dual-monitor workflows.
                             if let Some((from, released)) = dragged
-                                && let Some(x) = ui.ctx().pointer_latest_pos().map(|p| p.x)
+                                && let Some(pos) = ui.ctx().pointer_latest_pos()
                             {
-                                let to = drop_index(&slots, from, x);
+                                let tear_off = cfg!(not(target_arch = "wasm32"))
+                                    && (pos.y > full.bottom() + 40.0 || pos.y < full.top() - 24.0)
+                                    && app.views.get(from).and_then(|v| app.session.get(v.id)).is_some_and(|d| d.path.is_some());
+                                let to = drop_index(&slots, from, pos.x);
                                 if released {
                                     if close.is_none() && action.is_none() {
-                                        app.move_tab(from, to);
+                                        if tear_off && let Some(view) = app.views.get(from) {
+                                            action = Some(crate::tab_context::Action::OpenInNewWindow(view.id));
+                                        } else {
+                                            app.move_tab(from, to);
+                                        }
                                     }
+                                } else if tear_off {
+                                    ui.ctx().set_cursor_icon(egui::CursorIcon::Copy);
                                 } else {
-                                    drag_x = Some(x);
+                                    drag_x = Some(pos.x);
                                     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
                                     if let Some(marker) = drop_marker(&slots, from, to, ui.spacing().item_spacing.x) {
                                         let span = slots.first().map_or(ui.max_rect().y_range(), |(_, r)| r.y_range());

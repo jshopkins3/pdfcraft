@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   windows:
-    if: github.ref == 'refs/heads/feat/command-pdf-windows-pilot'
+    if: github.ref == 'refs/heads/feat/command-pdf-windows-pilot' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 100
     env:
